@@ -1,0 +1,22 @@
+{
+  "name": "imageprocessingpoc",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "node --experimental-json-modules src/app.js",
+    "test": "ava"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "ava": "^3.15.0",
+    "eslint": "^7.32.0"
+  },
+  "type": "module",
+  "private": "true",
+  "dependencies": {
+    "sharp": "^0.28.3"
+  }
+}
