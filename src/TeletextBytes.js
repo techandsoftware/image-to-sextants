@@ -11,7 +11,7 @@ export class ImageToBlockMosaic {
             throw new Error(`ImageToBlockMosaic: bad width ${width} for buffer length ${buffer.length}`);
     }
 
-    getCell(col, row) {
+    getSextant(col, row) {
         const xIdx = col * 2,
               yIdx = row * this._widthPx * 3,
               rootIndex = yIdx + xIdx;
@@ -32,21 +32,21 @@ export class ImageToBlockMosaic {
         return result.map(p => p ?? 0);
     }
 
-    getValueFromCell(col, row) {
-        const cell = this.getCell(col, row);
+    getValueFromSextant(col, row) {
+        const cells = this.getSextant(col, row);
         const isPixelOn = v => v > 127 ? 1 : 0;
 
-        const val = isPixelOn(cell[0]) +
-                    (isPixelOn(cell[1]) << 1) +
-                    (isPixelOn(cell[2]) << 2) +
-                    (isPixelOn(cell[3]) << 3) +
-                    (isPixelOn(cell[4]) << 4) +
-                    (isPixelOn(cell[5]) << 5);
+        const val = isPixelOn(cells[0]) +
+                    (isPixelOn(cells[1]) << 1) +
+                    (isPixelOn(cells[2]) << 2) +
+                    (isPixelOn(cells[3]) << 3) +
+                    (isPixelOn(cells[4]) << 4) +
+                    (isPixelOn(cells[5]) << 5);
         return val;
     }
 
-    getG2CharFromCell(col, row) {
-        const value = this.getValueFromCell(col, row);
+    getG2CharFromSextant(col, row) {
+        const value = this.getValueFromSextant(col, row);
         let result;
         if (value < 0x20)
             result = String.fromCharCode(value + 0x20)
