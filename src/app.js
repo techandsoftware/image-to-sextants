@@ -1,25 +1,17 @@
 import sharp from 'sharp';
 
-import { TeletextBytes } from './TeletextBytes.js';
+import { ImageToSextants } from './ImageToSextants.js';
 import g2_block_mosaic_to_unicode_legacy_computing from './g2_block_mosaic_to_unicode_legacy_computing.json'; 
-
-async function getTeletextG2Rows(filename) {
-    const png = await sharp(filename)
-        .toColourspace('b-w')
-        .raw().toBuffer({ resolveWithObject: true });
-    // console.warn('bytes:', png.data.length);
-    // console.warn(png.info);
-    const teletextData = png2teletext(png.data, png.info.width); // expects 4 channel input
-    const tdat = new TeletextBytes(png.info.width / 2, teletextData);
-    return tdat.rows;
-}
-
 
 async function go(filename) {
     try {
-        const rows = await getTeletextG2Rows(filename);
-        console.log(rows[0]);
-        process.exit();
+        const raw = await sharp(filename)
+            .toColourspace('b-w')
+            .resize(37*2)
+            .raw().toBuffer({ resolveWithObject: true });
+        const sextants = new ImageToSextants(raw.data, raw.info.width);
+        const rows = sextants.teletextG2Rows;
+
         console.log(`
 <!DOCTYPE html>
 <style>
@@ -37,15 +29,19 @@ async function go(filename) {
         -webkit-font-smoothing: none;
         font-smooth: never;
     }
+    pre {
+        font-size: 20pt;
+        font-family: Unscii;
+    }
 </style>
-<pre style="font-family: Unscii">`);
+<pre>`);
 
         rows.forEach(row => {
             const mappedRow = [...row].map(c => g2_block_mosaic_to_unicode_legacy_computing[c]);
             console.log(mappedRow.join(''));
         })
 
-        console.log('\n</pre>');
+        console.log('</pre>');
     } catch (e) {
         console.error(e);
         process.exitCode = 42;

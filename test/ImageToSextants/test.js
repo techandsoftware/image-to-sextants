@@ -1,12 +1,12 @@
 import test from 'ava';
 
-import { ImageToSextant } from '../../src/ImageToSextant.js';
+import { ImageToSextants } from '../../src/ImageToSextants.js';
 
 test('get sextant from 2 x 3 image', t => {
     const buffer = Buffer.from("\x00\x01\x02\x03\x04\x05");
-    const subject = new ImageToSextant(buffer, 2);
+    const subject = new ImageToSextants(buffer, 2);
 
-    const result = subject.getSextant(0, 0);
+    const result = subject.getSextants(0, 0);
     t.deepEqual(result, [0x0, 0x1, 0x2, 0x3, 0x4, 0x5]);
 });
 
@@ -18,33 +18,33 @@ test('get sextant from 4 x 6 image', t => {
                                "\x16\x17\x18\x19" +
                                "\x20\x21\x22\x23");
 
-    const subject = new ImageToSextant(buffer, 4);
+    const subject = new ImageToSextants(buffer, 4);
 
-    const result = subject.getSextant(1, 1);
+    const result = subject.getSextants(1, 1);
     t.deepEqual(result, [0x14, 0x15, 0x18, 0x19, 0x22, 0x23]);
 });
 
 test('get sextant from 1 x 1 image', t => {
     const buffer = Buffer.from("\x11");
-    const subject = new ImageToSextant(buffer, 1);
+    const subject = new ImageToSextants(buffer, 1);
 
-    const result = subject.getSextant(0, 0);
+    const result = subject.getSextants(0, 0);
     t.deepEqual(result, [0x11, 0, 0, 0, 0, 0]);
 });
 
 test('sextant out of range', t => {
     let buffer = Buffer.from("\x11");
-    let subject = new ImageToSextant(buffer, 1);
+    let subject = new ImageToSextants(buffer, 1);
 
     t.throws(() => {
-        subject.getSextant(1, 1);
+        subject.getSextants(1, 1);
     });
 
     buffer = Buffer.from("\x00\x01\x02\x03");
-    subject = new ImageToSextant(buffer, 1);
+    subject = new ImageToSextants(buffer, 1);
 
     t.throws(() => {
-        subject.getSextant(2, 0);
+        subject.getSextants(2, 0);
     });
 });
 
@@ -52,34 +52,34 @@ test('bad width', t => {
     const buffer = Buffer.from("\x00\x01\x02");
 
     t.throws(() => {
-        new ImageToSextant(buffer, 2);
+        new ImageToSextants(buffer, 2);
     }, undefined, 'exception not thrown by constructor with bad width');
 });
 
 test('sextant converted to value', t => {
     let buffer = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
-    let subject = new ImageToSextant(buffer, 2);
-    let value = subject.getValueFromSextant(0, 0);
+    let subject = new ImageToSextants(buffer, 2);
+    let value = subject.getValueFromSextants(0, 0);
     t.is(value, 0b000000);
 
     buffer = Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
-    subject = new ImageToSextant(buffer, 2);
-    value = subject.getValueFromSextant(0, 0);
+    subject = new ImageToSextants(buffer, 2);
+    value = subject.getValueFromSextants(0, 0);
     t.is(value, 0b111111);
 
     buffer = Buffer.from([0x00, 0xff, 0xff, 0x00, 0x00, 0xff]);
-    subject = new ImageToSextant(buffer, 2);
-    value = subject.getValueFromSextant(0, 0);
+    subject = new ImageToSextants(buffer, 2);
+    value = subject.getValueFromSextants(0, 0);
     t.is(value, 0b100110);
 });
 
 
 test('get teletext block mosaic', t => {
     // ..
-    // .. is space
+    // .. is character 0x20 (space in ascii)
     // .. 
     let buffer = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
-    let subject = new ImageToSextant(buffer, 2);
+    let subject = new ImageToSextants(buffer, 2);
 
     let result = subject.getTeletextG2Char(0, 0);
     t.is(result, ' ');
@@ -88,7 +88,7 @@ test('get teletext block mosaic', t => {
     // XX is character 0x3f (? in ascii)
     // X.
     buffer = Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0x00]);
-    subject = new ImageToSextant(buffer, 2);
+    subject = new ImageToSextants(buffer, 2);
 
     result = subject.getTeletextG2Char(0, 0);
     t.is(result, '\x3f');
@@ -97,7 +97,7 @@ test('get teletext block mosaic', t => {
     // .. is character 0x60 (` in ascii)
     // .X
     buffer = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x00, 0xff]);
-    subject = new ImageToSextant(buffer, 2);
+    subject = new ImageToSextants(buffer, 2);
 
     result = subject.getTeletextG2Char(0, 0);
     t.is(result, '\x60');
@@ -106,8 +106,35 @@ test('get teletext block mosaic', t => {
     // XX is character 0x7f (delete control code in ascii)
     // XX
     buffer = Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
-    subject = new ImageToSextant(buffer, 2);
+    subject = new ImageToSextants(buffer, 2);
 
     result = subject.getTeletextG2Char(0, 0);
     t.is(result, '\x7f');
+});
+
+test('teletext rows', t => {
+    let buffer = Buffer.from([0x00, 0xFF, // .X
+                              0xFF, 0x00, // X.
+                              0x00, 0xFF, // .X
+                              0xFF, 0x00, // X.
+                              0x00, 0xFF, // .X
+                              0xFF, 0x00  // X.
+                             ]);
+    let subject = new ImageToSextants(buffer, 2);
+    let rows = subject.teletextG2Rows;
+    t.deepEqual(rows, ["\x66", "\x39"]);
+
+    buffer = Buffer.from([0x00, 0xFF, 0xFF, 0x00, // .XX.
+                          0x00, 0xFF, 0xFF, 0x00, // .XX.
+                          0x00, 0xFF, 0xFF, 0x00, // .XX.
+                          0xFF, 0xFF, 0x00, 0x00, // XX..
+                          0x00, 0x00, 0xFF, 0xFF, // ..XX
+                          0xFF, 0xFF, 0x00, 0x00  // XX..
+                         ]);
+    subject = new ImageToSextants(buffer, 4);
+    rows = subject.teletextG2Rows;
+    t.deepEqual(rows, [
+        "\x6a\x35",
+        "\x73\x2c"
+    ]);
 });
