@@ -1,6 +1,6 @@
 import test from 'ava';
 
-import { ImageToSextant } from '../src/ImageToSextant.js';
+import { ImageToSextant } from '../../src/ImageToSextant.js';
 
 test('get sextant from 2 x 3 image', t => {
     const buffer = Buffer.from("\x00\x01\x02\x03\x04\x05");

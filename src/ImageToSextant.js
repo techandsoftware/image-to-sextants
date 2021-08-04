@@ -45,6 +45,7 @@ export class ImageToSextant {
         return val;
     }
 
+    // response range is 0x20 to 0x3f and 0x60 to 0x7f
     getTeletextG2Char(col, row) {
         const value = this.getValueFromSextant(col, row);
         let result;
