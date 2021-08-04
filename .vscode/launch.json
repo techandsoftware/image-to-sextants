@@ -21,7 +21,13 @@
             "skipFiles": [
                 "<node_internals>/**"
             ],
-            "program": "${file}"
+            "runtimeArgs": [
+                "--experimental-json-modules"
+            ],
+            "args": [
+                "test.png"
+            ],
+            "program": "${workspaceFolder}/src/app.js"
         }
 
     ]
