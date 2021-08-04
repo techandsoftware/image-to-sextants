@@ -16,8 +16,10 @@ export class ImageToBlockMosaic {
               yIdx = row * this._widthPx * 3,
               rootIndex = yIdx + xIdx;
 
-        if (rootIndex > this._buffer.length)
-            throw new Error(`getCell: bad col, row: ${col}, ${row}`);
+        if (row >= this._widthPx / 2)
+            throw new Error(`E20 bad col ${col} is more than image width allows`);
+        if (col >= this._heightPx / 3)
+            throw new Error(`E22 bad row ${row} is more than image height allows`);
 
         const result = [
             this._buffer[rootIndex],
@@ -30,9 +32,28 @@ export class ImageToBlockMosaic {
         return result.map(p => p ?? 0);
     }
 
+    getValueFromCell(col, row) {
+        const cell = this.getCell(col, row);
+        const isPixelOn = v => v > 127 ? 1 : 0;
+
+        const val = isPixelOn(cell[0]) +
+                    (isPixelOn(cell[1]) << 1) +
+                    (isPixelOn(cell[2]) << 2) +
+                    (isPixelOn(cell[3]) << 3) +
+                    (isPixelOn(cell[4]) << 4) +
+                    (isPixelOn(cell[5]) << 5);
+        return val;
+    }
+
     getG2CharFromCell(col, row) {
-        const pixels = this.getCell(col, row);
-        return '\x42';
+        const value = this.getValueFromCell(col, row);
+        let result;
+        if (value < 0x20)
+            result = String.fromCharCode(value + 0x20)
+        else
+            result = String.fromCharCode(value + 0x40)
+
+        return result;
     }
 }
 

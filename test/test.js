@@ -33,11 +33,18 @@ test('get cell from 1 x 1 image', t => {
 });
 
 test('cell out of range', t => {
-    const buffer = Buffer.from("\x11");
-    const subject = new ImageToBlockMosaic(buffer, 1);
+    let buffer = Buffer.from("\x11");
+    let subject = new ImageToBlockMosaic(buffer, 1);
 
     t.throws(() => {
         subject.getCell(1, 1);
+    });
+
+    buffer = Buffer.from("\x00\x01\x02\x03");
+    subject = new ImageToBlockMosaic(buffer, 1);
+
+    t.throws(() => {
+        subject.getCell(2, 0);
     });
 });
 
@@ -49,12 +56,46 @@ test('bad width', t => {
     }, undefined, 'exception not thrown by constructor with bad width');
 });
 
+test('pixels converted to value', t => {
+    let buffer = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    let subject = new ImageToBlockMosaic(buffer, 2);
+    let value = subject.getValueFromCell(0, 0);
+    t.is(value, 0b000000);
 
-test.only('mapped to G2 mosaic char', t => {
-    const buffer = Buffer.from("\x00\x00\x00\x00\x00\x00");
-    const subject = new ImageToBlockMosaic(buffer, 2);
+    buffer = Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
+    subject = new ImageToBlockMosaic(buffer, 2);
+    value = subject.getValueFromCell(0, 0);
+    t.is(value, 0b111111);
 
-    const result = subject.getG2CharFromCell(0, 0);
+    buffer = Buffer.from([0x00, 0xff, 0xff, 0x00, 0x00, 0xff]);
+    subject = new ImageToBlockMosaic(buffer, 2);
+    value = subject.getValueFromCell(0, 0);
+    t.is(value, 0b100110);
+});
+
+
+test('mapped to G2 mosaic char', t => {
+    let buffer = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    let subject = new ImageToBlockMosaic(buffer, 2);
+
+    let result = subject.getG2CharFromCell(0, 0);
     t.is(result, ' ');
 
+    buffer = Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0x00]);
+    subject = new ImageToBlockMosaic(buffer, 2);
+
+    result = subject.getG2CharFromCell(0, 0);
+    t.is(result, '\x3f');
+
+    buffer = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x00, 0xff]);
+    subject = new ImageToBlockMosaic(buffer, 2);
+
+    result = subject.getG2CharFromCell(0, 0);
+    t.is(result, '\x60');
+
+    buffer = Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
+    subject = new ImageToBlockMosaic(buffer, 2);
+
+    result = subject.getG2CharFromCell(0, 0);
+    t.is(result, '\x7f');
 });
