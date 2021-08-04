@@ -1,4 +1,4 @@
-export class ImageToBlockMosaic {
+export class ImageToSextant {
     // buffer is 1-channel raw image
     constructor(buffer, width) {
         this._buffer = buffer;
@@ -45,7 +45,7 @@ export class ImageToBlockMosaic {
         return val;
     }
 
-    getG2CharFromSextant(col, row) {
+    getTeletextG2Char(col, row) {
         const value = this.getValueFromSextant(col, row);
         let result;
         if (value < 0x20)
