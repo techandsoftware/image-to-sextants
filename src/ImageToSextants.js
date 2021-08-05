@@ -6,11 +6,14 @@ export class ImageToSextants {
         this._buffer = buffer;
         this._widthPx = width;
         this._heightPx = buffer.length / width;
-        
+
         if (!Number.isInteger(width))
             throw new Error('E9 ImageToSextants: width should be integer');
         if (!Number.isInteger(this._heightPx))
             throw new Error(`E11 ImageToSextants: bad width ${width} for buffer length ${buffer.length}`);
+
+        this._numRows = Math.ceil(this._heightPx / 3);
+        this._numCols = Math.ceil(this._widthPx / 2);
     }
 
     getSextants(col, row) {
@@ -18,10 +21,10 @@ export class ImageToSextants {
               yIdx = row * this._widthPx * 3,
               rootIndex = yIdx + xIdx;
 
-        if (row >= this._heightPx / 3)
-            throw new Error(`E20 ImageToSextants: bad col ${col} is more than image width allows`);
-        if (col >= this._widthPx / 2)
-            throw new Error(`E22 ImageToSextants: bad row ${row} is more than image height allows`);
+        if (row >= this._numRows)
+            throw new Error(`E25 ImageToSextants: col ${col} out of range for number of cols ${this._numCols}`);
+        if (col >= this._numCols)
+            throw new Error(`E27 ImageToSextants: row ${row} out of range for number of rows ${this._numRows}`);
 
         const result = [
             this._buffer[rootIndex],
@@ -67,11 +70,9 @@ export class ImageToSextants {
 
     get teletextG1Rows() {
         const rows = [];
-        const numRows = Math.ceil(this._heightPx / 3);
-        const numCols = Math.ceil(this._widthPx / 2);
-        for (let r = 0; r < numRows; r++) {
+        for (let r = 0; r < this._numRows; r++) {
             const cols = [];
-            for (let c = 0; c < numCols; c++) {
+            for (let c = 0; c < this._numCols; c++) {
                 cols.push(this.getTeletextG1Char(c, r));
             }
             rows.push(cols.join(''));
@@ -81,11 +82,9 @@ export class ImageToSextants {
 
     get unicodeRows() {
         const rows = [];
-        const numRows = Math.ceil(this._heightPx / 3);
-        const numCols = Math.ceil(this._widthPx / 2);
-        for (let r = 0; r < numRows; r++) {
+        for (let r = 0; r < this._numRows; r++) {
             const cols = [];
-            for (let c = 0; c < numCols; c++) {
+            for (let c = 0; c < this._numCols; c++) {
                 cols.push(this.getUnicodeChar(c, r));
             }
             rows.push(cols.join(''));
