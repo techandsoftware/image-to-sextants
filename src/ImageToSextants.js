@@ -1,4 +1,4 @@
-import g1ToUnicode from './data/g1_teletext_block_mosaic_to_unicode.json'; 
+import sextantsToUnicode from './data/sextants_to_unicode.json'; 
 
 export class ImageToSextants {
     // buffer is 1-channel raw image
@@ -62,7 +62,7 @@ export class ImageToSextants {
     getUnicodeChar(col, row) {
         const value = this.getValueFromSextants(col, row);
         // using a lookup as the mapping isn't a contiguous block
-        return g1ToUnicode[value];
+        return sextantsToUnicode[value];
     }
 
     get teletextG1Rows() {
