@@ -21,8 +21,8 @@
   },
   "ava": {
     "nodeArguments": [
-			"--experimental-json-modules",
+      "--experimental-json-modules",
       "--no-warnings"
-		]
+    ]
   }
 }
