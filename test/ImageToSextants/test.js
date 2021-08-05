@@ -81,7 +81,7 @@ test('get teletext block mosaic', t => {
     let buffer = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
     let subject = new ImageToSextants(buffer, 2);
 
-    let result = subject.getTeletextG2Char(0, 0);
+    let result = subject.getTeletextG1Char(0, 0);
     t.is(result, ' ');
 
     // XX
@@ -90,7 +90,7 @@ test('get teletext block mosaic', t => {
     buffer = Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0x00]);
     subject = new ImageToSextants(buffer, 2);
 
-    result = subject.getTeletextG2Char(0, 0);
+    result = subject.getTeletextG1Char(0, 0);
     t.is(result, '\x3f');
 
     // ..
@@ -99,7 +99,7 @@ test('get teletext block mosaic', t => {
     buffer = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x00, 0xff]);
     subject = new ImageToSextants(buffer, 2);
 
-    result = subject.getTeletextG2Char(0, 0);
+    result = subject.getTeletextG1Char(0, 0);
     t.is(result, '\x60');
 
     // XX
@@ -108,7 +108,7 @@ test('get teletext block mosaic', t => {
     buffer = Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
     subject = new ImageToSextants(buffer, 2);
 
-    result = subject.getTeletextG2Char(0, 0);
+    result = subject.getTeletextG1Char(0, 0);
     t.is(result, '\x7f');
 });
 
@@ -121,7 +121,7 @@ test('teletext rows', t => {
                               0xFF, 0x00  // X.
                              ]);
     let subject = new ImageToSextants(buffer, 2);
-    let rows = subject.teletextG2Rows;
+    let rows = subject.teletextG1Rows;
     t.deepEqual(rows, ["\x66", "\x39"]);
 
     buffer = Buffer.from([0x00, 0xFF, 0xFF, 0x00, // .XX.
@@ -132,9 +132,38 @@ test('teletext rows', t => {
                           0xFF, 0xFF, 0x00, 0x00  // XX..
                          ]);
     subject = new ImageToSextants(buffer, 4);
-    rows = subject.teletextG2Rows;
+    rows = subject.teletextG1Rows;
     t.deepEqual(rows, [
         "\x6a\x35",
         "\x73\x2c"
     ]);
+});
+
+test('get unicode sextant characters', t => {
+    // ..
+    // .. is character 0x20 (space in unicode)
+    // .. 
+    let buffer = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    let subject = new ImageToSextants(buffer, 2);
+
+    let result = subject.getUnicodeChar(0, 0);
+    t.is(result, ' ');
+
+    // XX
+    // XX is character U+1fb1d BLOCK SEXTANT-12345
+    // X.
+    buffer = Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0x00]);
+    subject = new ImageToSextants(buffer, 2);
+
+    result = subject.getUnicodeChar(0, 0);
+    t.is(result, String.fromCodePoint(0x1fb1d));
+
+    // // XX
+    // // XX is character U+2588 FULL BLOCK
+    // // XX
+    buffer = Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
+    subject = new ImageToSextants(buffer, 2);
+
+    result = subject.getUnicodeChar(0, 0);
+    t.is(result, String.fromCodePoint(0x2588));
 });

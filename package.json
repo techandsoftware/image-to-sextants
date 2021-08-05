@@ -18,5 +18,11 @@
   "private": "true",
   "dependencies": {
     "sharp": "^0.28.3"
+  },
+  "ava": {
+    "nodeArguments": [
+			"--experimental-json-modules",
+      "--no-warnings"
+		]
   }
 }

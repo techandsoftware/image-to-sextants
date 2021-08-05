@@ -1,3 +1,5 @@
+import g1ToUnicode from './data/g1_teletext_block_mosaic_to_unicode.json'; 
+
 export class ImageToSextants {
     // buffer is 1-channel raw image
     constructor(buffer, width) {
@@ -46,7 +48,7 @@ export class ImageToSextants {
     }
 
     // response range is 0x20 to 0x3f and 0x60 to 0x7f
-    getTeletextG2Char(col, row) {
+    getTeletextG1Char(col, row) {
         const value = this.getValueFromSextants(col, row);
         let result;
         if (value < 0x20)
@@ -57,47 +59,68 @@ export class ImageToSextants {
         return result;
     }
 
-    get teletextG2Rows() {
+    getUnicodeChar(col, row) {
+        const value = this.getValueFromSextants(col, row);
+        // using a lookup as the mapping isn't a contiguous block
+        return g1ToUnicode[value];
+    }
+
+    get teletextG1Rows() {
         const rows = [];
         const numRows = Math.ceil(this._heightPx / 3);
         const numCols = Math.ceil(this._widthPx / 2);
         for (let r = 0; r < numRows; r++) {
             const cols = [];
             for (let c = 0; c < numCols; c++) {
-                cols.push(this.getTeletextG2Char(c, r));
+                cols.push(this.getTeletextG1Char(c, r));
             }
             rows.push(cols.join(''));
         }
         return rows;
     }
-}
 
-
-export class TeletextBytes {
-
-    constructor(numCols, array) {
-        if (!Number.isInteger(numCols))
-            throw new Error(`TeletextBytes numCols not integer: ${numCols}`);
-
-        this._numCols = numCols;
-        this._numRows = Math.floor(array.length / numCols);
-
-        this._data = [...array].map(b => {
-            if (b > 127) String.fromCharCode(0);
-            else return String.fromCharCode(b)
-        });
-    }
-
-    getRow(row) {
-        const rowIndex = row * this._numCols;
-        return this._data.slice(rowIndex, rowIndex + this._numCols);
-    }
-
-    get rows() {
+    get unicodeRows() {
         const rows = [];
-        for (let r = 0; r < this._numRows; r++) {
-            rows.push(this.getRow(r));
+        const numRows = Math.ceil(this._heightPx / 3);
+        const numCols = Math.ceil(this._widthPx / 2);
+        for (let r = 0; r < numRows; r++) {
+            const cols = [];
+            for (let c = 0; c < numCols; c++) {
+                cols.push(this.getUnicodeChar(c, r));
+            }
+            rows.push(cols.join(''));
         }
         return rows;
     }
+
+    get html() {
+        let response = HTML_WRAP_HEAD;
+        response += this.unicodeRows.join('\n');
+        response += HTML_WRAP_FOOT;
+        return response;
+    }
 }
+
+const HTML_WRAP_HEAD = `<!DOCTYPE html>
+<html><head>
+<meta charset="UTF-8">
+<style>
+body {
+    background-color: black;
+    color: white;
+}
+@font-face {
+    font-family: 'Unscii';
+    src: url('fonts/unscii-16.otf') format('opentype');
+    -webkit-font-smoothing: none;
+    font-smooth: never;
+}
+pre {
+    font-size: 20pt;
+    font-family: Unscii;
+    line-height: 19pt;
+    letter-spacing: -0.5px;
+}
+</style></head><body><pre>`;
+
+const HTML_WRAP_FOOT = `</pre></body></html>`;
