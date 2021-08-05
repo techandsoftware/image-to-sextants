@@ -22,9 +22,9 @@ export class ImageToSextants {
               rootIndex = yIdx + xIdx;
 
         if (row >= this._numRows)
-            throw new Error(`E25 ImageToSextants: col ${col} out of range for number of cols ${this._numCols}`);
+            throw new Error(`E25 ImageToSextants: row ${row} out of range for number of rows ${this._numRows}`);
         if (col >= this._numCols)
-            throw new Error(`E27 ImageToSextants: row ${row} out of range for number of rows ${this._numRows}`);
+            throw new Error(`E27 ImageToSextants: col ${col} out of range for number of cols ${this._numCols}`);
 
         const result = [
             this._buffer[rootIndex],
