@@ -68,14 +68,32 @@ export class ImageToSextants {
         return sextantsToUnicode[value];
     }
 
-    get teletextG1Rows() {
-        const rows = [];
+    getTeletextG1Rows(options = {}) {
+        let rows = [];
         for (let r = 0; r < this._numRows; r++) {
             const cols = [];
             for (let c = 0; c < this._numCols; c++) {
                 cols.push(this.getTeletextG1Char(c, r));
             }
             rows.push(cols.join(''));
+        }
+
+        rows = ImageToSextants._addColourAttributesToRows(rows, options);
+        return rows;
+    }
+
+    static _addColourAttributesToRows(rows, options = {}) {
+        const bg = options.background ?? null;
+        let fg = options.foreground ?? null;
+        if (bg && !fg) fg = 'white';
+
+        if (fg || bg) {
+            rows = rows.map(row => {
+                let attributes = '';
+                if (bg) attributes = ATTRIBUTES[bg] + ATTRIBUTES.newBackground;
+                if (fg) attributes += ATTRIBUTES[fg];
+                return attributes + row;
+            });
         }
         return rows;
     }
@@ -99,6 +117,18 @@ export class ImageToSextants {
         return response;
     }
 }
+
+const ATTRIBUTES = {
+    black:   "\x10",
+    red:     "\x11",
+    green:   "\x12",
+    yellow:  "\x13",
+    blue:    "\x14",
+    magenta: "\x15",
+    cyan:    "\x16",
+    white:   "\x17",
+    "newBackground": "\x1d"
+};
 
 const HTML_WRAP_HEAD = `<!DOCTYPE html>
 <html><head>

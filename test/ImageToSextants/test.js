@@ -121,7 +121,7 @@ test('teletext rows', t => {
                               0xFF, 0x00  // X.
                              ]);
     let subject = new ImageToSextants(buffer, 2);
-    let rows = subject.teletextG1Rows;
+    let rows = subject.getTeletextG1Rows();
     t.deepEqual(rows, ["\x66", "\x39"]);
 
     buffer = Buffer.from([0x00, 0xFF, 0xFF, 0x00, // .XX.
@@ -132,7 +132,7 @@ test('teletext rows', t => {
                           0xFF, 0xFF, 0x00, 0x00  // XX..
                          ]);
     subject = new ImageToSextants(buffer, 4);
-    rows = subject.teletextG1Rows;
+    rows = subject.getTeletextG1Rows();
     t.deepEqual(rows, [
         "\x6a\x35",
         "\x73\x2c"
