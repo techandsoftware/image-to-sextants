@@ -1,14 +1,14 @@
 {
-  "name": "imageprocessingpoc",
-  "version": "1.0.0",
+  "name": "@techandsoftware/image-to-sextants",
+  "version": "0.0.0",
   "description": "",
-  "main": "index.js",
+  "exports": "./src/index.js",
   "scripts": {
     "start": "node --experimental-json-modules src/app.js",
     "test": "ava"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": ["teletext", "sextant", "sextants", "semigraphics", "legacy computing", "pixels"],
+  "author": "Tech & Software Ltd.",
   "license": "ISC",
   "devDependencies": {
     "ava": "^3.15.0",
