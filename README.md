@@ -135,4 +135,4 @@ const data = sextants.getTeletextG1Rows({
 
 ## Example 3
 
-You could better results by doing other pre-processing of the image. See `example3.js` in the repo, which also dithers.
+You could get better results by doing other pre-processing of the image. See `example3.js` in the repo, which also dithers.
