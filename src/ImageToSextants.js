@@ -68,7 +68,7 @@ export class ImageToSextants {
         return sextantsToUnicode[value];
     }
 
-    getTeletextG1Rows(options = {}) {
+    getTeletextG1Rows(options) {
         let rows = [];
         for (let r = 0; r < this._numRows; r++) {
             const cols = [];
@@ -78,23 +78,7 @@ export class ImageToSextants {
             rows.push(cols.join(''));
         }
 
-        rows = ImageToSextants._addColourAttributesToRows(rows, options);
-        return rows;
-    }
-
-    static _addColourAttributesToRows(rows, options = {}) {
-        const bg = options.background ?? null;
-        let fg = options.foreground ?? null;
-        if (bg && !fg) fg = 'white';
-
-        if (fg || bg) {
-            rows = rows.map(row => {
-                let attributes = '';
-                if (bg) attributes = ATTRIBUTES[bg] + ATTRIBUTES.newBackground;
-                if (fg) attributes += ATTRIBUTES[fg];
-                return attributes + row;
-            });
-        }
+        rows = _addColourAttributesToRows(rows, options);
         return rows;
     }
 
@@ -116,6 +100,24 @@ export class ImageToSextants {
         response += HTML_WRAP_FOOT;
         return response;
     }
+}
+
+
+function _addColourAttributesToRows(rows, options = {}) {
+    let bg = options.background ?? null;
+    let fg = options.foreground ?? null;
+    if (bg == 'black') bg = null; // black's the default
+    if (bg && !fg) fg = 'white';
+
+    if (fg || bg) {
+        rows = rows.map(row => {
+            let attributes = '';
+            if (bg) attributes = ATTRIBUTES[bg] + ATTRIBUTES.newBackground;
+            if (fg) attributes += ATTRIBUTES[fg];
+            return attributes + row;
+        });
+    }
+    return rows;
 }
 
 const ATTRIBUTES = {
