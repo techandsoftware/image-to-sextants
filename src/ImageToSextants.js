@@ -106,7 +106,10 @@ export class ImageToSextants {
 function _addColourAttributesToRows(rows, options = {}) {
     let bg = options.background ?? null;
     let fg = options.foreground ?? null;
-    if (bg == 'black') bg = null; // black's the default
+    if (bg && !(bg in ATTRIBUTES)) throw new Error(`E109 bad background: ${bg}`);
+    if (fg && !(fg in ATTRIBUTES)) throw new Error(`E110 bad foreground: ${fg}`);
+
+    if (bg == 'black') bg = null; // not using attributes for black bg as it's the page default
     if (bg && !fg) fg = 'white';
 
     if (fg || bg) {

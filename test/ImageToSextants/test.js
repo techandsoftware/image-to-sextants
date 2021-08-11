@@ -139,6 +139,29 @@ test('teletext rows', t => {
     ]);
 });
 
+test('teletext rows with options object', t => {
+    const buffer = Buffer.from("\x00");
+    const subject = new ImageToSextants(buffer, 1);
+    let rows = subject.getTeletextG1Rows({});
+    t.deepEqual(rows, [" "])
+
+    rows = subject.getTeletextG1Rows({
+        foreground: 'yellow'
+    });
+    t.deepEqual(rows, ["\x13 "]);
+
+    rows = subject.getTeletextG1Rows({
+        background: 'yellow'
+    });
+    t.deepEqual(rows, ["\x13\x1d\x17 "]);
+
+    rows = subject.getTeletextG1Rows({
+        background: 'yellow',
+        foreground: 'blue'
+    });
+    t.deepEqual(rows, ["\x13\x1d\x14 "]);
+});
+
 test('get unicode sextant characters', t => {
     // ..
     // .. is character 0x20 (space in unicode)
