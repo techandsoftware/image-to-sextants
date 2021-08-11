@@ -7,7 +7,18 @@
     "start": "node --experimental-json-modules src/app.js",
     "test": "ava"
   },
-  "keywords": ["teletext", "sextant", "sextants", "sixel", "semigraphics", "legacy computing", "pixels", "unicode", "mosaic", "alphamosaic"],
+  "keywords": [
+    "teletext",
+    "sextant",
+    "sextants",
+    "sixel",
+    "semigraphics",
+    "legacy computing",
+    "pixels",
+    "unicode",
+    "mosaic",
+    "alphamosaic"
+  ],
   "author": "Tech & Software Ltd. <techandsoftwareltd@outlook.com>",
   "license": "GPL-2.0-or-later",
   "devDependencies": {
@@ -16,9 +27,7 @@
   },
   "type": "module",
   "private": "true",
-  "dependencies": {
-    "sharp": "^0.28.3"
-  },
+  "dependencies": {},
   "engines": {
     "node": ">= 14.0.0"
   },
