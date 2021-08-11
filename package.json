@@ -26,10 +26,13 @@
     "eslint": "^7.32.0"
   },
   "type": "module",
-  "private": "true",
   "dependencies": {},
   "engines": {
     "node": ">= 14.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://bitbucket.org/rahardy/image2teletext.git"
   },
   "ava": {
     "nodeArguments": [
