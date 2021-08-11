@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2021 Tech and Software Ltd. -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+
 Install dependencies:
  `npm install sharp`
  

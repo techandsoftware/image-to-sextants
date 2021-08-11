@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2021 Tech and Software Ltd.
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import test from 'ava';
 
 import { ImageToSextants } from '../../src/ImageToSextants.js';
