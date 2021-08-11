@@ -1,15 +1,15 @@
 {
   "name": "@techandsoftware/image-to-sextants",
   "version": "0.0.0",
-  "description": "",
-  "exports": "./src/index.js",
+  "description": "Convert an image to Unicode sextant or teletext block mosaic characters",
+  "exports": "./src/ImageToSextants.js",
   "scripts": {
     "start": "node --experimental-json-modules src/app.js",
     "test": "ava"
   },
-  "keywords": ["teletext", "sextant", "sextants", "semigraphics", "legacy computing", "pixels"],
-  "author": "Tech & Software Ltd.",
-  "license": "ISC",
+  "keywords": ["teletext", "sextant", "sextants", "sixel", "semigraphics", "legacy computing", "pixels", "unicode", "mosaic", "alphamosaic"],
+  "author": "Tech & Software Ltd. <techandsoftwareltd@outlook.com>",
+  "license": "GPL-2.0-or-later",
   "devDependencies": {
     "ava": "^3.15.0",
     "eslint": "^7.32.0"
@@ -18,6 +18,9 @@
   "private": "true",
   "dependencies": {
     "sharp": "^0.28.3"
+  },
+  "engines": {
+    "node": ">= 14.0.0"
   },
   "ava": {
     "nodeArguments": [
