@@ -145,15 +145,15 @@ body {
 }
 @font-face {
     font-family: 'Unscii';
-    src: url('fonts/unscii-16.otf') format('opentype');
+    src: url('fonts/unscii-8.otf') format('opentype');
     -webkit-font-smoothing: none;
     font-smooth: never;
 }
 pre {
-    font-size: 20pt;
+    font-size: 10pt;
     font-family: Unscii;
-    line-height: 19pt;
-    letter-spacing: -0.5px;
+    line-height: 9.6pt;
+    letter-spacing: -4px;
 }
 </style></head><body><pre>`;
 
