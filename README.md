@@ -5,7 +5,7 @@ Convert an image to teletext block mosaic characters (G1 character set) or the e
 
 Here's an example rendered using the unscii-8 font:
 
-![Zebra image converted to Unicode sextant characters](./rendered_example.png)
+![Zebra image converted to Unicode sextant characters](https://bitbucket.org/rahardy/image-to-sextants/raw/main/doc/rendered_example.png)
 
 # Importing
 
