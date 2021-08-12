@@ -44,7 +44,7 @@ async function go(filename) {
 
 
 if (!process.argv[2]) {
-    console.error("Missing filename.\nUsage: node --experimental-json-modules example3.js filename");
+    console.error("Missing filename.\nUsage: node example3.js filename");
     process.exitCode = 1;
 } else {
     go(process.argv[2]);

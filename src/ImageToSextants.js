@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2021 Tech and Software Ltd.
 // SPDX-License-Identifier: GPL-2.0-or-later
-import sextantsToUnicode from './data/sextants_to_unicode.json'; 
+import sextantsToUnicode from './data/SextantsToUnicode.js'; 
 
 export class ImageToSextants {
     // buffer is 1-channel raw image
@@ -152,10 +152,9 @@ body {
     font-smooth: never;
 }
 pre {
-    font-size: 10pt;
+    font-size: 16px;
     font-family: Unscii;
-    line-height: 9.6pt;
-    letter-spacing: -4px;
+    line-height: 16px;
 }
 </style></head><body><pre>`;
 

@@ -7,8 +7,16 @@ import { ImageToSextants } from '../ImageToSextants.js';
 // This outputs HTML containing the image mapped to unicode sextants
 async function go(filename) {
     try {
-        const png = await sharp(filename)
-            .resize(130, undefined, {
+        const meta = await sharp(filename).metadata();
+
+        // The first resize is so that the output aspect ratio is correct for unscii-8 (each character is 2 sextants wide and 3 height, squashed into 8x8 pixels)
+        const resized = await sharp(filename)
+        .resize(meta.width, Math.round(meta.height * 1.5), {
+            fit: 'fill'
+        }).toBuffer();
+
+        const png = await sharp(resized)
+            .resize(110, undefined, {
                 fit: 'cover',
                 position: 'entropy'
             })
@@ -32,9 +40,8 @@ async function go(filename) {
     }
 }
 
-
 if (!process.argv[2]) {
-    console.error("Missing filename.\nUsage: node --experimental-json-modules imagetounicode.js filename");
+    console.error("Missing filename.\nUsage: node imagetounicode.js filename");
     process.exitCode = 1;
 } else {
     go(process.argv[2]);

@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2021 Tech and Software Ltd.
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// run with node --experimental-json-modules
-
 import sharp from 'sharp';
 import { ImageToSextants } from '../ImageToSextants.js';
 
@@ -41,7 +39,7 @@ async function go(filename) {
 }
 
 if (!process.argv[2]) {
-    console.error("Missing filename.\nUsage: node --experimental-json-modules example2.js filename");
+    console.error("Missing filename.\nUsage: node example2.js filename");
     process.exitCode = 1;
 } else {
     go(process.argv[2]);
