@@ -4,7 +4,6 @@
   "description": "Convert an image to Unicode sextant or teletext block mosaic characters",
   "exports": "./src/ImageToSextants.js",
   "scripts": {
-    "start": "node --experimental-json-modules src/app.js",
     "test": "ava"
   },
   "keywords": [
@@ -41,9 +40,5 @@
     "package.json.license"
   ],
   "ava": {
-    "nodeArguments": [
-      "--experimental-json-modules",
-      "--no-warnings"
-    ]
   }
 }
