@@ -3,6 +3,10 @@
 
 Convert an image to teletext block mosaic characters (G1 character set) or the equivalent sextant characters in the Unicode [Symbols for Legacy Computing](https://en.wikipedia.org/wiki/Symbols_for_Legacy_Computing) block.
 
+Here's an example rendered using the unscii-8 font:
+
+![Zebra image converted to Unicode sextant characters](./rendered_example.png)
+
 # Importing
 
 ```javascript
@@ -136,6 +140,8 @@ const data = sextants.getTeletextG1Rows({
 });
 ```
 
-## Example 3
+## Other examples
 
-You could get better results by doing other pre-processing of the image. See `example3.js` in the repo, which also dithers.
+* `example3.js` adds dithering to the image
+
+* `imagetounicode.js` converts the image Unicode sextants contained within an HTML page for easy viewing.
