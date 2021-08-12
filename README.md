@@ -62,7 +62,7 @@ To display, you'll need a suitable font.  You could try [Unscii](http://viznut.f
 
 * Returns: HTML containing the Unicode sextants.
 
-This is for convenience, and supplies minimal HTML and styling to set the font. Download and put `unscii-8.otf` in the `fonts` subdirectory relative to where you save the HTML for the characters to display correctly.
+This is for convenience, for easy viewing in a web page with the correct font styling. Download and put `unscii-8.otf` in the `fonts` subdirectory relative to where you save the HTML for the characters to display correctly.
 
 ## Other API calls
 
@@ -144,4 +144,4 @@ const data = sextants.getTeletextG1Rows({
 
 * `example3.js` adds dithering to the image
 
-* `imagetounicode.js` converts the image Unicode sextants contained within an HTML page for easy viewing.
+* `imagetounicode.js` generates HTML containing the image converted to Unicode sextant characters
