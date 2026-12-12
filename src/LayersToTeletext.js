@@ -11,7 +11,9 @@ import { ImageToSextants } from './ImageToSextants.js';
 //   - a cell belongs to the topmost layer with any lit pixel in it. Lower layers' pixels in
 //     that cell are dropped
 //   - the attributes for a change go in empty cells if there are any at the change, otherwise
-//     they replace cells of the lower of the two layers, so the gaps are in the layer below
+//     they replace cells of the lower of the two layers, so the gaps are in the layer below.
+//     A lower layer's run too short to hold them (and anything else) isn't shown at all, so
+//     an upper layer never loses cells to a lower one
 //   - every row starts with the same number of attribute cells (see leadingCells), so rows
 //     don't shift sideways when they start with different layers
 
@@ -65,55 +67,68 @@ export function layersToTeletextG1Rows(layers, width, options = {}) {
             }
         }
 
+        // which cells can be shown, leaving room for the attributes between layers
+        _makeRoomForCodes(owner, styles);
+        for (let c = 0; c < numCols; c++) if (owner[c] < 0) cells[c] = ' ';
+
         // start in the style of the row's first layer (or the top layer if the row is empty)
         const first = owner.find(o => o >= 0) ?? 0;
-        let colour = styles[first].colour, separated = styles[first].separated;
-        let leading = backgroundCodes + COLOURS[colour];
-        if (anySeparated) leading = (separated ? SEPARATED : CONTIGUOUS) + leading;
+        let style = styles[first];
+        let leading = backgroundCodes + COLOURS[style.colour];
+        if (anySeparated) leading = (style.separated ? SEPARATED : CONTIGUOUS) + leading;
 
-        // changes of style along the row
-        const isCode = new Uint8Array(numCols);
-        let last = -1;   // the last cell showing a layer
-        for (let c = 0; c < numCols; c++) {
-            const o = owner[c];
-            if (o < 0 || isCode[c]) continue;
-            const style = styles[o];
-            const codes = [];
-            if (style.colour != colour) codes.push(COLOURS[style.colour]);
-            if (style.separated != separated) codes.push(style.separated ? SEPARATED : CONTIGUOUS);
-            if (codes.length) {
-                const at = _place(codes.length, c, last, owner, isCode, numCols);
-                at.forEach((p, k) => { cells[p] = codes[k]; isCode[p] = 1; });
-                colour = style.colour; separated = style.separated;
-            }
-            if (!isCode[c]) last = c;
+        // the attributes for each change of style go in the empty cells just before it
+        for (const run of _runs(owner)) {
+            const codes = _codes(style, styles[run.owner]);
+            codes.forEach((code, k) => { cells[run.start - codes.length + k] = code; });
+            style = styles[run.owner];
         }
         rows.push(leading + cells.join(''));
     }
     return rows;
 }
 
-// Where to put n attribute cells for a change of style at cell c (last: the previous cell
-// showing a layer, or -1). Empty cells between them first, then cells of the lower layer:
-// the end of the run before (a gap before the upper layer) or the start of the run at c (a
-// gap after the upper layer). Returns the cell positions, in order
-function _place(n, c, last, owner, isCode, numCols) {
-    const free = [];
-    for (let p = c - 1; p > last && free.length < n; p--) if (!isCode[p]) free.unshift(p);
-    let need = n - free.length;
-    if (need == 0) return free;
+// the attributes to change from one style to another
+function _codes(from, to) {
+    const codes = [];
+    if (to.colour != from.colour) codes.push(COLOURS[to.colour]);
+    if (to.separated != from.separated) codes.push(to.separated ? SEPARATED : CONTIGUOUS);
+    return codes;
+}
 
-    const upperIsNew = last < 0 || owner[c] < owner[last];
-    const before = [];
-    if (upperIsNew) {
-        // take from the end of the run before, as long as it's the same layer and not codes
-        for (let p = last; p >= 0 && before.length < need && owner[p] == owner[last] && !isCode[p]; p--) before.unshift(p);
-        need -= before.length;
+// runs of cells shown by the same layer: { owner, start, end } (end inclusive)
+function _runs(owner) {
+    const runs = [];
+    for (let c = 0; c < owner.length; c++) {
+        if (owner[c] < 0) continue;
+        const last = runs[runs.length - 1];
+        if (last && last.owner == owner[c] && last.end == c - 1) last.end = c;
+        else runs.push({ owner: owner[c], start: c, end: c });
     }
-    // what's still needed comes from the start of the run at c
-    const after = [];
-    for (let p = c; p < numCols && after.length < need; p++) after.push(p);
-    return [...before, ...free, ...after];
+    return runs;
+}
+
+// Blank cells (owner -1) until there are enough empty cells between each pair of runs for
+// the attributes that change from one to the other. Cells are only ever taken from the
+// lower of the two layers, at the edge next to the other run; if its run is too short, all
+// of it goes. So an upper layer never loses cells to a lower one
+function _makeRoomForCodes(owner, styles) {
+    for (;;) {
+        const runs = _runs(owner);
+        let changed = false;
+        for (let i = 1; i < runs.length && !changed; i++) {
+            const a = runs[i - 1], b = runs[i];
+            const short = _codes(styles[a.owner], styles[b.owner]).length - (b.start - a.end - 1);
+            if (short <= 0) continue;
+            if (a.owner > b.owner) {   // a is lower: blank its end
+                for (let c = Math.max(a.start, a.end - short + 1); c <= a.end; c++) owner[c] = -1;
+            } else {                   // b is lower: blank its start
+                for (let c = b.start; c <= Math.min(b.end, b.start + short - 1); c++) owner[c] = -1;
+            }
+            changed = true;
+        }
+        if (!changed) return;
+    }
 }
 
 function _check(layers, options, withBuffers = true) {

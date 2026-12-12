@@ -24,7 +24,7 @@ const rowOf = (...layers) => layersToTeletextG1Rows(layers, layers[0].buffer.len
 
 const F = '\x7f';    // all 6 pixels lit
 const TL = '\x21';   // top-left pixel lit
-const RED = '\x11', GREEN = '\x12', BLACK = '\x10', WHITE = '\x17';
+const RED = '\x11', GREEN = '\x12', YELLOW = '\x13', CYAN = '\x16', BLACK = '\x10';
 const CONTIGUOUS = '\x19', SEPARATED = '\x1a', NEW_BACKGROUND = '\x1d';
 
 test('one layer gives the same rows as getTeletextG1Rows', t => {
@@ -49,13 +49,38 @@ test('empty cells take the attributes, so nothing is lost', t => {
 
 test('the upper layer takes the whole cell', t => {
     const row = rowOf(layer('.o.', 'red'), layer('XXX', 'green'));
-    // cell 1 shows only the red pixel (its green pixels are dropped); the codes take the green cells either side
-    t.is(row, GREEN + RED + TL + GREEN);
+    // cell 1 shows only the red pixel (its green pixels are dropped); the green cells either
+    // side are too short to show anything once the attributes take them
+    t.is(row, RED + ' ' + TL + ' ');
 });
 
-test('lower layer before the upper one at the row start gives its first cell to the code', t => {
+test('a lower layer at the row start too short to show is dropped, and the row starts in the upper colour', t => {
     const row = rowOf(layer('.XX', 'red'), layer('X..', 'green'));
-    t.is(row, GREEN + RED + F + F);
+    t.is(row, RED + ' ' + F + F);
+});
+
+test('a lower layer one cell wide between upper cells is dropped, not the upper cells', t => {
+    t.is(rowOf(layer('XX.XX', 'yellow'), layer('..X..', 'cyan')), YELLOW + F + F + ' ' + F + F);
+});
+
+test('a lower run must leave room for the attributes either side to show anything', t => {
+    t.is(rowOf(layer('XX..XX', 'yellow'), layer('..XX..', 'cyan')), YELLOW + F + F + ' ' + ' ' + F + F);
+    t.is(rowOf(layer('XX...XX', 'yellow'), layer('..XXX..', 'cyan')), YELLOW + F + F + CYAN + F + YELLOW + F + F);
+});
+
+test('an upper layer never loses cells to a lower one', t => {
+    let seed = 1;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const colours = ['red', 'green', 'yellow', 'blue'];
+    for (let n = 0; n < 300; n++) {
+        const cells = k => Array.from({ length: 12 }, () => random() < k ? 'X' : '.').join('');
+        const top = cells(0.4);
+        const layers = [layer(top, colours[n % 4], random() < 0.5), layer(cells(0.6), colours[(n + 1) % 4], random() < 0.5), layer(cells(0.8), colours[(n + 2) % 4])];
+        const lead = layersToTeletextG1Rows(layers, 24)[0].length - 12;
+        const row = layersToTeletextG1Rows(layers, 24)[0].slice(lead);
+        [...top].forEach((cell, c) => { if (cell == 'X' && row[c] != F) t.fail(`layer 1 lost cell ${c}: ${top} -> ${JSON.stringify(row)}`); });
+    }
+    t.pass();
 });
 
 test('a change of colour and pixel type takes two cells', t => {
@@ -82,7 +107,7 @@ test('a transparent layer is not drawn and hides nothing', t => {
 });
 
 test('black is a colour', t => {
-    t.is(rowOf(layer('.X.', 'black'), layer('XXX', 'white')), WHITE + BLACK + F + WHITE);
+    t.is(rowOf(layer('.X.', 'black'), layer('XXX', 'white')), BLACK + ' ' + F + ' ');
 });
 
 test('leadingCells', t => {
