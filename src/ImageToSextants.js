@@ -159,3 +159,5 @@ pre {
 </style></head><body><pre>`;
 
 const HTML_WRAP_FOOT = `</pre></body></html>`;
+
+export { layersToTeletextG1Rows, leadingCells } from './LayersToTeletext.js';
