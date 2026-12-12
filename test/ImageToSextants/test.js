@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2021 Tech and Software Ltd.
+// SPDX-FileCopyrightText: 2026 Rob Hardy
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import test from 'node:test';

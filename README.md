@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2021, 2026 Rob Hardy -->
+<!-- SPDX-FileCopyrightText: 2026 Rob Hardy -->
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 
 Convert an image to teletext block mosaic characters (G1 character set) or the equivalent sextant characters in the Unicode [Symbols for Legacy Computing](https://en.wikipedia.org/wiki/Symbols_for_Legacy_Computing) block.
