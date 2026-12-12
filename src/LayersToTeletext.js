@@ -14,7 +14,7 @@ import { ImageToSextants } from './ImageToSextants.js';
 //     they replace cells of the lower of the two layers, so the gaps are in the layer below.
 //     A lower layer's run too short to hold them (and anything else) isn't shown at all, so
 //     an upper layer never loses cells to a lower one
-//   - every row starts with the same number of attribute cells (see leadingCells), so rows
+//   - every row starts with the same number of attribute cells (see countLeadingAttributeCells), so rows
 //     don't shift sideways when they start with different layers. A separated layer counts
 //     even when transparent, so making a layer transparent doesn't change the layout
 
@@ -33,24 +33,26 @@ const MAX_LAYERS = 8;
 
 // The number of attribute cells at the start of each row. layers and options as for
 // layersToTeletextG1Rows, but the layers don't need buffers
-export function leadingCells(layers, options = {}) {
-    const { background } = _check(layers, options, false);
-    return _leading(layers, background);
+export function countLeadingAttributeCells(layers, options = {}) {
+    const { background } = validateLayers(layers, options, false);
+    return (layers.some(l => l.separated) ? 1 : 0) + (background == 'black' ? 0 : 2) + 1;
 }
 
-// layers: top first, each { buffer, colour, separated }. buffer is a one-channel raw image
-// like the ImageToSextants constructor takes (> 127 is lit); colour is a teletext colour or
-// 'transparent' (the layer isn't drawn); separated is a boolean.
-// options.background: the background colour, default 'black'.
-// Returns an array of strings: teletext rows of attributes and G1 mosaic bytes
+// layers: up to 8, top first, each { buffer, colour, separated }:
+//   buffer: one-channel raw image, as for ImageToSextants (> 127 is lit)
+//   colour: teletext colour, or 'transparent' (not drawn)
+//   separated: boolean
+// width: image width in pixels
+// options.background: background colour (default 'black')
+// Returns: teletext rows (attributes and G1 mosaic bytes)
 export function layersToTeletextG1Rows(layers, width, options = {}) {
-    const { visible, background } = _check(layers, options);
+    const { visible, background } = validateLayers(layers, options);
     if (visible.length == 0 && layers.length == 0) return [];
     const sextants = (visible.length ? visible : layers).map(l => new ImageToSextants(l.buffer, width));
     const numRows = sextants[0]._numRows, numCols = sextants[0]._numCols;
     const styles = visible.length ? visible : [{ colour: 'white', separated: false }];
     const anySeparated = layers.some(l => l.separated);   // transparent ones too (see top)
-    const backgroundCodes = background == 'black' ? '' : COLOURS[background] + NEW_BACKGROUND;
+    const backgroundAttributes = background == 'black' ? '' : COLOURS[background] + NEW_BACKGROUND;
 
     const rows = [];
     for (let r = 0; r < numRows; r++) {
@@ -64,27 +66,27 @@ export function layersToTeletextG1Rows(layers, width, options = {}) {
                 owner[c] = i;
                 // lower layers drawn the same way (colour and pixel type) can share the cell
                 for (let j = i + 1; j < visible.length; j++) {
-                    if (_sameStyle(styles[i], styles[j])) value |= sextants[j].getValueFromSextants(c, r);
+                    if (isSameStyle(styles[i], styles[j])) value |= sextants[j].getValueFromSextants(c, r);
                 }
-                cells[c] = _g1(value);
+                cells[c] = toG1Char(value);
                 break;
             }
         }
 
         // which cells can be shown, leaving room for the attributes between layers
-        _makeRoomForCodes(owner, styles);
+        makeRoomForAttributes(owner, styles);
         for (let c = 0; c < numCols; c++) if (owner[c] < 0) cells[c] = ' ';
 
         // start in the style of the row's first layer (or the top layer if the row is empty)
         const first = owner.find(o => o >= 0) ?? 0;
         let style = styles[first];
-        let leading = backgroundCodes + COLOURS[style.colour];
+        let leading = backgroundAttributes + COLOURS[style.colour];
         if (anySeparated) leading = (style.separated ? SEPARATED : CONTIGUOUS) + leading;
 
         // the attributes for each change of style go in the empty cells just before it
-        for (const run of _runs(owner)) {
-            const codes = _codes(style, styles[run.owner]);
-            codes.forEach((code, k) => { cells[run.start - codes.length + k] = code; });
+        for (const run of findRuns(owner)) {
+            const attributes = attributesForChange(style, styles[run.owner]);
+            attributes.forEach((attribute, k) => { cells[run.start - attributes.length + k] = attribute; });
             style = styles[run.owner];
         }
         rows.push(leading + cells.join(''));
@@ -92,18 +94,18 @@ export function layersToTeletextG1Rows(layers, width, options = {}) {
     return rows;
 }
 
-const _sameStyle = (a, b) => a.colour == b.colour && a.separated == b.separated;
+const isSameStyle = (a, b) => a.colour == b.colour && a.separated == b.separated;
 
 // the attributes to change from one style to another
-function _codes(from, to) {
-    const codes = [];
-    if (to.colour != from.colour) codes.push(COLOURS[to.colour]);
-    if (to.separated != from.separated) codes.push(to.separated ? SEPARATED : CONTIGUOUS);
-    return codes;
+function attributesForChange(from, to) {
+    const attributes = [];
+    if (to.colour != from.colour) attributes.push(COLOURS[to.colour]);
+    if (to.separated != from.separated) attributes.push(to.separated ? SEPARATED : CONTIGUOUS);
+    return attributes;
 }
 
 // runs of cells shown by the same layer: { owner, start, end } (end inclusive)
-function _runs(owner) {
+function findRuns(owner) {
     const runs = [];
     for (let c = 0; c < owner.length; c++) {
         if (owner[c] < 0) continue;
@@ -118,13 +120,13 @@ function _runs(owner) {
 // the attributes that change from one to the other. Cells are only ever taken from the
 // lower of the two layers, at the edge next to the other run; if its run is too short, all
 // of it goes. So an upper layer never loses cells to a lower one
-function _makeRoomForCodes(owner, styles) {
+function makeRoomForAttributes(owner, styles) {
     for (;;) {
-        const runs = _runs(owner);
+        const runs = findRuns(owner);
         let changed = false;
         for (let i = 1; i < runs.length && !changed; i++) {
             const a = runs[i - 1], b = runs[i];
-            const short = _codes(styles[a.owner], styles[b.owner]).length - (b.start - a.end - 1);
+            const short = attributesForChange(styles[a.owner], styles[b.owner]).length - (b.start - a.end - 1);
             if (short <= 0) continue;
             if (a.owner > b.owner) {   // a is lower: blank its end
                 for (let c = Math.max(a.start, a.end - short + 1); c <= a.end; c++) owner[c] = -1;
@@ -137,22 +139,18 @@ function _makeRoomForCodes(owner, styles) {
     }
 }
 
-function _check(layers, options, withBuffers = true) {
-    if (!Array.isArray(layers)) throw new Error('E120 layersToTeletextG1Rows: layers should be an array');
-    if (layers.length > MAX_LAYERS) throw new Error(`E121 layersToTeletextG1Rows: at most ${MAX_LAYERS} layers`);
+function validateLayers(layers, options, withBuffers = true) {
+    if (!Array.isArray(layers)) throw new Error('E141 layersToTeletextG1Rows: layers should be an array');
+    if (layers.length > MAX_LAYERS) throw new Error(`E142 layersToTeletextG1Rows: at most ${MAX_LAYERS} layers`);
     for (const l of layers) {
-        if (l.colour != 'transparent' && !(l.colour in COLOURS)) throw new Error(`E123 bad layer colour: ${l.colour}`);
-        if (withBuffers && l.buffer?.length != layers[0].buffer?.length) throw new Error('E124 layersToTeletextG1Rows: layers should be the same size');
+        if (l.colour != 'transparent' && !(l.colour in COLOURS)) throw new Error(`E144 bad layer colour: ${l.colour}`);
+        if (withBuffers && l.buffer?.length != layers[0].buffer?.length) throw new Error('E145 layersToTeletextG1Rows: layers should be the same size');
     }
     const background = options.background ?? 'black';
-    if (!(background in COLOURS)) throw new Error(`E127 bad background: ${background}`);
+    if (!(background in COLOURS)) throw new Error(`E148 bad background: ${background}`);
     const visible = layers.filter(l => l.colour != 'transparent').map(l => ({ ...l, separated: !!l.separated }));
     return { visible, background };
 }
 
-function _leading(layers, background) {
-    return (layers.some(l => l.separated) ? 1 : 0) + (background == 'black' ? 0 : 2) + 1;
-}
-
 // 6-bit sextant value -> G1 mosaic byte (0x20-0x3f, 0x60-0x7f)
-const _g1 = value => String.fromCharCode(value < 0x20 ? value + 0x20 : value + 0x40);
+const toG1Char = value => String.fromCharCode(value < 0x20 ? value + 0x20 : value + 0x40);

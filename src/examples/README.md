@@ -13,7 +13,7 @@ This converts a small test image into teletext block mosaic characters. Note: Th
 
 # Example 2
 
-`node example2.js ../../test/zebra.jpg`
+`node example2.js ../../test/zebra.png`
 
 This converts a larger image into teletext block mosaic characters, having adjusted the size so the aspect ratio will be correct and to fit the available pixels on a teletext screen.
 

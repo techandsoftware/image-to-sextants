@@ -160,4 +160,4 @@ pre {
 
 const HTML_WRAP_FOOT = `</pre></body></html>`;
 
-export { layersToTeletextG1Rows, leadingCells } from './LayersToTeletext.js';
+export { layersToTeletextG1Rows, countLeadingAttributeCells } from './LayersToTeletext.js';

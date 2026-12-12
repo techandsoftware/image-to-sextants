@@ -1,16 +1,19 @@
-<!-- SPDX-FileCopyrightText: 2021 Tech and Software Ltd. -->
+<!-- SPDX-FileCopyrightText: 2021, 2026 Rob Hardy -->
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 
 Convert an image to teletext block mosaic characters (G1 character set) or the equivalent sextant characters in the Unicode [Symbols for Legacy Computing](https://en.wikipedia.org/wiki/Symbols_for_Legacy_Computing) block.
 
 Here's an example rendered using the unscii-8 font:
 
-![Zebra image converted to Unicode sextant characters](https://bitbucket.org/rahardy/image-to-sextants/raw/main/doc/rendered_example.png)
+![Zebra image converted to Unicode sextant characters](https://raw.githubusercontent.com/techandsoftware/image-to-sextants/main/doc/rendered_example.png)
 
 # Importing
 
 ```javascript
 import { ImageToSextants } from '@techandsoftware/image-to-sextants';
+
+// for layers (see below)
+import { layersToTeletextG1Rows, countLeadingAttributeCells } from '@techandsoftware/image-to-sextants';
 ```
 
 # API
@@ -75,6 +78,46 @@ You can just use the properties above, however you can get individual characters
   * `col` and `row` refer to a 2x3 cell of pixels on the input image
   * Returns: The unicode char at the `row` and `col`
 
+## layersToTeletextG1Rows(layers, width[, options])
+
+Flattens up to 8 layers of pixels, each drawn in its own colour, into one set of teletext rows. Like layers in an image editor, upper layers cover lower ones.
+
+* `layers` Array, top layer first. Each layer is an Object:
+  * `buffer` a one channel raw image, as for the `ImageToSextants` constructor (values over 127 are lit). All the layers must be the same size
+  * `colour` string: `'black'` | `'red'` | `'green'` | `'yellow'` | `'blue'` | `'magenta'` | `'cyan'` | `'white'` | `'transparent'` (the layer isn't drawn)
+  * `separated` boolean: separated graphics instead of contiguous. Default: `false`
+* `width` the image width in pixels
+* `options` Object
+  * `background` string, the background colour under all the layers
+    * Default: `'black'`
+    * Values: `'black'` | `'red'` | `'green'` | `'yellow'` | `'blue'` | `'magenta'` | `'cyan'` | `'white'`
+* Returns: Array of strings containing spacing attributes and mosaic bytes in the teletext G1 character set.
+
+A character cell can only show one foreground colour, and every change of colour or between contiguous and separated takes up a cell (a spacing attribute, shown as a gap). So:
+
+* A cell belongs to the topmost layer with any lit pixels in it. Lower layers' pixels in that cell are dropped, unless the lower layer has the same colour and pixel type.
+* The spacing attributes for a change go in empty cells where there are any. Otherwise they replace cells of the lower of the two layers, so the gaps are always in the layer below. If a lower layer's run of cells is too short to hold them, it isn't shown at all, so an upper layer never loses cells to a lower one.
+* Every row starts with the same number of spacing attributes (see `countLeadingAttributeCells`), so the rows line up even when they start with different layers.
+
+With one layer, the result is the same as `getTeletextG1Rows` with the same colours, plus a separated graphics attribute at the start of each row if the layer is separated.
+
+Example:
+
+```javascript
+// a yellow subject over a separated red background, on blue
+const rows = layersToTeletextG1Rows([
+    { buffer: subjectPixels, colour: 'yellow' },
+    { buffer: backgroundPixels, colour: 'red', separated: true },
+], width, { background: 'blue' });
+```
+
+## countLeadingAttributeCells(layers[, options])
+
+* `layers` and `options` as for `layersToTeletextG1Rows`. The layers don't need a `buffer`
+* Returns: the number of spacing attributes at the start of each row from `layersToTeletextG1Rows`
+
+Use this to work out how wide to make the image: a teletext row has 40 cells, so the image can be `(40 - countLeadingAttributeCells(layers, options)) * 2` pixels wide. The count is 1 for the foreground colour, plus 2 for a background colour other than black, plus 1 if any layer is separated. A transparent layer that is separated still counts, so making a layer transparent doesn't change the layout.
+
 # Examples
 
 The examples are in `src/examples` in the repo.
@@ -110,7 +153,7 @@ The example above is a minimum example, but it hasn't resized the original image
 
 If the teletext display is a typical TV or emulator, it'll have an aspect ratio of 1.2, and the pixels of the mosaic characters will be oblong and not square.  To prepare for that, you need to squash the source image horizontally by multiplying by eight ninths (0.888).
 
-The available pixels on the teletext display is 80 x 75, so you also need to resize the input image to fit that. From the 80 horizontal pixels, you need to deduct 2 pixels per spacing attribute used to set the colours and graphics. I'm using sharp again to do this.
+The available pixels on the teletext display is 80 x 75, so you also need to resize the input image to fit that. From the 80 horizontal pixels, you need to deduct 2 pixels per spacing attribute used to set the colours and graphics (for layers, `countLeadingAttributeCells` gives the number of these). I'm using sharp again to do this.
 
 ```javascript
 const meta = await sharp(filename).metadata();

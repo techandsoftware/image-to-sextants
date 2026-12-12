@@ -3,7 +3,7 @@
 
 import test from 'ava';
 
-import { ImageToSextants, layersToTeletextG1Rows, leadingCells } from '../../src/ImageToSextants.js';
+import { ImageToSextants, layersToTeletextG1Rows, countLeadingAttributeCells } from '../../src/ImageToSextants.js';
 
 // A one-row image from a string of cells: 'X' all 6 pixels lit, '.' none lit,
 // 'o' only the top-left pixel lit
@@ -106,7 +106,7 @@ test('every row starts with the same number of attribute cells', t => {
         SEPARATED + '\x14' + NEW_BACKGROUND + RED + F + F + F,
         CONTIGUOUS + '\x14' + NEW_BACKGROUND + GREEN + F + F + F,
     ]);
-    t.is(leadingCells(layers, { background: 'blue' }), 4);
+    t.is(countLeadingAttributeCells(layers, { background: 'blue' }), 4);
 });
 
 test('making a separated layer transparent keeps the row start the same', t => {
@@ -122,18 +122,18 @@ test('black is a colour', t => {
     t.is(rowOf(layer('.X.', 'black'), layer('XXX', 'white')), BLACK + ' ' + F + ' ');
 });
 
-test('leadingCells', t => {
+test('countLeadingAttributeCells', t => {
     const plain = { colour: 'red' }, separated = { colour: 'green', separated: true }, hidden = { colour: 'transparent', separated: true };
-    t.is(leadingCells([plain]), 1);
-    t.is(leadingCells([plain], { background: 'black' }), 1);
-    t.is(leadingCells([plain], { background: 'red' }), 3);
-    t.is(leadingCells([plain, separated]), 2);
-    t.is(leadingCells([plain, hidden]), 2);   // a transparent separated layer still counts, so the layout doesn't move
+    t.is(countLeadingAttributeCells([plain]), 1);
+    t.is(countLeadingAttributeCells([plain], { background: 'black' }), 1);
+    t.is(countLeadingAttributeCells([plain], { background: 'red' }), 3);
+    t.is(countLeadingAttributeCells([plain, separated]), 2);
+    t.is(countLeadingAttributeCells([plain, hidden]), 2);   // a transparent separated layer still counts, so the layout doesn't move
 });
 
 test('bad layers', t => {
-    t.throws(() => layersToTeletextG1Rows([layer('X', 'pink')], 2), { message: /E123/ });
-    t.throws(() => layersToTeletextG1Rows([layer('X', 'red'), layer('XX', 'red')], 2), { message: /E124/ });
-    t.throws(() => layersToTeletextG1Rows(new Array(9).fill(layer('X', 'red')), 2), { message: /E121/ });
-    t.throws(() => layersToTeletextG1Rows([layer('X', 'red')], 2, { background: 'pink' }), { message: /E127/ });
+    t.throws(() => layersToTeletextG1Rows([layer('X', 'pink')], 2), { message: /E144/ });
+    t.throws(() => layersToTeletextG1Rows([layer('X', 'red'), layer('XX', 'red')], 2), { message: /E145/ });
+    t.throws(() => layersToTeletextG1Rows(new Array(9).fill(layer('X', 'red')), 2), { message: /E142/ });
+    t.throws(() => layersToTeletextG1Rows([layer('X', 'red')], 2, { background: 'pink' }), { message: /E148/ });
 });
