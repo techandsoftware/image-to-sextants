@@ -9,13 +9,14 @@ import { ImageToSextants } from './ImageToSextants.js';
 // foreground colour, and every change of colour or contiguous/separated takes a cell (a
 // spacing attribute, shown as a gap), so:
 //   - a cell belongs to the topmost layer with any lit pixel in it. Lower layers' pixels in
-//     that cell are dropped
+//     that cell are dropped, unless they're drawn the same way (colour and pixel type)
 //   - the attributes for a change go in empty cells if there are any at the change, otherwise
 //     they replace cells of the lower of the two layers, so the gaps are in the layer below.
 //     A lower layer's run too short to hold them (and anything else) isn't shown at all, so
 //     an upper layer never loses cells to a lower one
 //   - every row starts with the same number of attribute cells (see leadingCells), so rows
-//     don't shift sideways when they start with different layers
+//     don't shift sideways when they start with different layers. A separated layer counts
+//     even when transparent, so making a layer transparent doesn't change the layout
 
 const COLOURS = {
     black:   '\x10',
@@ -33,8 +34,8 @@ const MAX_LAYERS = 8;
 // The number of attribute cells at the start of each row. layers and options as for
 // layersToTeletextG1Rows, but the layers don't need buffers
 export function leadingCells(layers, options = {}) {
-    const { visible, background } = _check(layers, options, false);
-    return _leading(visible, background);
+    const { background } = _check(layers, options, false);
+    return _leading(layers, background);
 }
 
 // layers: top first, each { buffer, colour, separated }. buffer is a one-channel raw image
@@ -48,7 +49,7 @@ export function layersToTeletextG1Rows(layers, width, options = {}) {
     const sextants = (visible.length ? visible : layers).map(l => new ImageToSextants(l.buffer, width));
     const numRows = sextants[0]._numRows, numCols = sextants[0]._numCols;
     const styles = visible.length ? visible : [{ colour: 'white', separated: false }];
-    const anySeparated = visible.some(l => l.separated);
+    const anySeparated = layers.some(l => l.separated);   // transparent ones too (see top)
     const backgroundCodes = background == 'black' ? '' : COLOURS[background] + NEW_BACKGROUND;
 
     const rows = [];
@@ -58,12 +59,15 @@ export function layersToTeletextG1Rows(layers, width, options = {}) {
         const cells = new Array(numCols).fill(' ');
         for (let c = 0; c < numCols; c++) {
             for (let i = 0; i < visible.length; i++) {
-                const value = sextants[i].getValueFromSextants(c, r);
-                if (value) {
-                    owner[c] = i;
-                    cells[c] = _g1(value);
-                    break;
+                let value = sextants[i].getValueFromSextants(c, r);
+                if (!value) continue;
+                owner[c] = i;
+                // lower layers drawn the same way (colour and pixel type) can share the cell
+                for (let j = i + 1; j < visible.length; j++) {
+                    if (_sameStyle(styles[i], styles[j])) value |= sextants[j].getValueFromSextants(c, r);
                 }
+                cells[c] = _g1(value);
+                break;
             }
         }
 
@@ -87,6 +91,8 @@ export function layersToTeletextG1Rows(layers, width, options = {}) {
     }
     return rows;
 }
+
+const _sameStyle = (a, b) => a.colour == b.colour && a.separated == b.separated;
 
 // the attributes to change from one style to another
 function _codes(from, to) {
@@ -144,8 +150,8 @@ function _check(layers, options, withBuffers = true) {
     return { visible, background };
 }
 
-function _leading(visible, background) {
-    return (visible.some(l => l.separated) ? 1 : 0) + (background == 'black' ? 0 : 2) + 1;
+function _leading(layers, background) {
+    return (layers.some(l => l.separated) ? 1 : 0) + (background == 'black' ? 0 : 2) + 1;
 }
 
 // 6-bit sextant value -> G1 mosaic byte (0x20-0x3f, 0x60-0x7f)

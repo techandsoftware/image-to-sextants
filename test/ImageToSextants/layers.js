@@ -59,6 +59,13 @@ test('a lower layer at the row start too short to show is dropped, and the row s
     t.is(row, RED + ' ' + F + F);
 });
 
+test('layers drawn the same way share a cell', t => {
+    const top = { buffer: new Uint8Array([255, 0, 0, 0, 0, 0]), colour: 'red' };      // top-left pixel
+    const lower = { buffer: new Uint8Array([0, 255, 0, 0, 0, 0]), colour: 'red' };    // top-right pixel
+    t.is(layersToTeletextG1Rows([top, lower], 2)[0], RED + '\x23');
+    t.is(layersToTeletextG1Rows([top, { ...lower, colour: 'green' }], 2)[0], RED + TL);   // different colour: dropped
+});
+
 test('a lower layer one cell wide between upper cells is dropped, not the upper cells', t => {
     t.is(rowOf(layer('XX.XX', 'yellow'), layer('..X..', 'cyan')), YELLOW + F + F + ' ' + F + F);
 });
@@ -102,6 +109,11 @@ test('every row starts with the same number of attribute cells', t => {
     t.is(leadingCells(layers, { background: 'blue' }), 4);
 });
 
+test('making a separated layer transparent keeps the row start the same', t => {
+    t.is(rowOf(layer('X.X', 'red'), layer('.X.', 'green', true)), CONTIGUOUS + RED + F + ' ' + F);
+    t.is(rowOf(layer('X.X', 'red'), layer('.X.', 'transparent', true)), CONTIGUOUS + RED + F + ' ' + F);
+});
+
 test('a transparent layer is not drawn and hides nothing', t => {
     t.is(rowOf(layer('XXX', 'transparent'), layer('X.X', 'green')), GREEN + F + ' ' + F);
 });
@@ -116,7 +128,7 @@ test('leadingCells', t => {
     t.is(leadingCells([plain], { background: 'black' }), 1);
     t.is(leadingCells([plain], { background: 'red' }), 3);
     t.is(leadingCells([plain, separated]), 2);
-    t.is(leadingCells([plain, hidden]), 1);
+    t.is(leadingCells([plain, hidden]), 2);   // a transparent separated layer still counts, so the layout doesn't move
 });
 
 test('bad layers', t => {
