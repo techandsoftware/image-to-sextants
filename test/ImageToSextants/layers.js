@@ -114,6 +114,11 @@ test('making a separated layer transparent keeps the row start the same', () => 
     assert.equal(rowOf(layer('X.X', 'red'), layer('.X.', 'transparent', true)), CONTIGUOUS + RED + F + ' ' + F);
 });
 
+test('all layers transparent: empty rows', () => {
+    assert.deepEqual(layersToTeletextG1Rows([layer('XX', 'transparent'), layer('XX', 'transparent')], 4, { background: 'blue' }),
+        ['\x14' + NEW_BACKGROUND + '\x17' + '  ']);
+});
+
 test('a transparent layer is not drawn and hides nothing', () => {
     assert.equal(rowOf(layer('XXX', 'transparent'), layer('X.X', 'green')), GREEN + F + ' ' + F);
 });

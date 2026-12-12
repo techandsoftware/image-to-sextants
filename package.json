@@ -4,7 +4,8 @@
   "description": "Convert an image to Unicode sextant or teletext block mosaic characters",
   "exports": "./src/ImageToSextants.js",
   "scripts": {
-    "test": "node --test \"test/**/*.js\""
+    "test": "node --test \"test/**/*.js\"",
+    "lint": "eslint ."
   },
   "keywords": [
     "teletext",
@@ -21,7 +22,9 @@
   "author": "Tech & Software Ltd. <techandsoftwareltd@outlook.com>",
   "license": "GPL-2.0-or-later",
   "devDependencies": {
-    "eslint": "^7.32.0"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
   },
   "type": "module",
   "engines": {

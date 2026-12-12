@@ -106,6 +106,13 @@ export class ImageToSextants {
 
 
 function _addColourAttributesToRows(rows, options = {}) {
+    const { fg, bg } = coloursFromOptions(options);
+    const attributes = (bg ? ATTRIBUTES[bg] + ATTRIBUTES.newBackground : '') + (fg ? ATTRIBUTES[fg] : '');
+    return attributes ? rows.map(row => attributes + row) : rows;
+}
+
+// The foreground and background colours to set from the options (null: not set)
+function coloursFromOptions(options) {
     let bg = options.background ?? null;
     let fg = options.foreground ?? null;
     if (bg && !(bg in ATTRIBUTES)) throw new Error(`E109 bad background: ${bg}`);
@@ -113,16 +120,7 @@ function _addColourAttributesToRows(rows, options = {}) {
 
     if (bg == 'black') bg = null; // not using attributes for black bg as it's the page default
     if (bg && !fg) fg = 'white';
-
-    if (fg || bg) {
-        rows = rows.map(row => {
-            let attributes = '';
-            if (bg) attributes = ATTRIBUTES[bg] + ATTRIBUTES.newBackground;
-            if (fg) attributes += ATTRIBUTES[fg];
-            return attributes + row;
-        });
-    }
-    return rows;
+    return { fg, bg };
 }
 
 const ATTRIBUTES = {

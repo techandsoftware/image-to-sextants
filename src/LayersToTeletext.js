@@ -47,51 +47,73 @@ export function countLeadingAttributeCells(layers, options = {}) {
 // Returns: teletext rows (attributes and G1 mosaic bytes)
 export function layersToTeletextG1Rows(layers, width, options = {}) {
     const { visible, background } = validateLayers(layers, options);
-    if (visible.length == 0 && layers.length == 0) return [];
-    const sextants = (visible.length ? visible : layers).map(l => new ImageToSextants(l.buffer, width));
-    const numRows = sextants[0]._numRows, numCols = sextants[0]._numCols;
-    const styles = visible.length ? visible : [{ colour: 'white', separated: false }];
-    const anySeparated = layers.some(l => l.separated);   // transparent ones too (see top)
-    const backgroundAttributes = background == 'black' ? '' : COLOURS[background] + NEW_BACKGROUND;
-
+    if (layers.length == 0) return [];
+    // the size comes from any layer; only the visible ones are drawn
+    const { _numRows: numRows, _numCols: numCols } = new ImageToSextants(layers[0].buffer, width);
+    const sextants = visible.map(l => new ImageToSextants(l.buffer, width));
+    const leading = leadingAttributes(layers, background);
     const rows = [];
-    for (let r = 0; r < numRows; r++) {
-        // which layer owns each cell (-1: none) and the mosaic byte it shows
-        const owner = new Int8Array(numCols).fill(-1);
-        const cells = new Array(numCols).fill(' ');
-        for (let c = 0; c < numCols; c++) {
-            for (let i = 0; i < visible.length; i++) {
-                let value = sextants[i].getValueFromSextants(c, r);
-                if (!value) continue;
-                owner[c] = i;
-                // lower layers drawn the same way (colour and pixel type) can share the cell
-                for (let j = i + 1; j < visible.length; j++) {
-                    if (isSameStyle(styles[i], styles[j])) value |= sextants[j].getValueFromSextants(c, r);
-                }
-                cells[c] = toG1Char(value);
-                break;
-            }
-        }
-
-        // which cells can be shown, leaving room for the attributes between layers
-        makeRoomForAttributes(owner, styles);
-        for (let c = 0; c < numCols; c++) if (owner[c] < 0) cells[c] = ' ';
-
-        // start in the style of the row's first layer (or the top layer if the row is empty)
-        const first = owner.find(o => o >= 0) ?? 0;
-        let style = styles[first];
-        let leading = backgroundAttributes + COLOURS[style.colour];
-        if (anySeparated) leading = (style.separated ? SEPARATED : CONTIGUOUS) + leading;
-
-        // the attributes for each change of style go in the empty cells just before it
-        for (const run of findRuns(owner)) {
-            const attributes = attributesForChange(style, styles[run.owner]);
-            attributes.forEach((attribute, k) => { cells[run.start - attributes.length + k] = attribute; });
-            style = styles[run.owner];
-        }
-        rows.push(leading + cells.join(''));
-    }
+    for (let r = 0; r < numRows; r++) rows.push(rowToTeletext(sextants, visible, r, numCols, leading));
     return rows;
+}
+
+const NO_LAYER_STYLE = { colour: 'white', separated: false };   // for rows when nothing is visible
+
+// One teletext row. styles: the visible layers. leading(style): the row-start attributes
+function rowToTeletext(sextants, styles, r, numCols, leading) {
+    const { owner, cells } = findCellOwners(sextants, styles, r, numCols);
+    // which cells can be shown, leaving room for the attributes between layers
+    makeRoomForAttributes(owner, styles);
+    for (let c = 0; c < numCols; c++) if (owner[c] < 0) cells[c] = ' ';
+    // start in the style of the row's first layer (or the top layer if the row is empty)
+    const first = styles[owner.find(o => o >= 0) ?? 0] ?? NO_LAYER_STYLE;
+    placeAttributes(cells, owner, styles, first);
+    return leading(first) + cells.join('');
+}
+
+// A function giving the attributes at the start of a row that starts in a given style:
+// background, then colour, with contiguous/separated first if any layer is separated
+// (transparent ones too, see top), so every row has the same number
+function leadingAttributes(layers, background) {
+    const backgroundAttributes = background == 'black' ? '' : COLOURS[background] + NEW_BACKGROUND;
+    const anySeparated = layers.some(l => l.separated);
+    return style => {
+        const separatedAttribute = !anySeparated ? '' : style.separated ? SEPARATED : CONTIGUOUS;
+        return separatedAttribute + backgroundAttributes + COLOURS[style.colour];
+    };
+}
+
+// Which layer owns each cell in row r (-1: none), and the mosaic byte each cell shows
+function findCellOwners(sextants, styles, r, numCols) {
+    const owner = new Int8Array(numCols).fill(-1);
+    const cells = new Array(numCols).fill(' ');
+    for (let c = 0; c < numCols; c++) {
+        const i = sextants.findIndex(layer => layer.getValueFromSextants(c, r));
+        if (i < 0) continue;
+        owner[c] = i;
+        cells[c] = toG1Char(cellValue(sextants, styles, i, c, r));
+    }
+    return { owner, cells };
+}
+
+// the pixels layer i shows in a cell: its own, and those of lower layers drawn the same way
+// (colour and pixel type), which can share the cell
+function cellValue(sextants, styles, i, c, r) {
+    let value = 0;
+    for (let j = i; j < sextants.length; j++) {
+        if (isSameStyle(styles[i], styles[j])) value |= sextants[j].getValueFromSextants(c, r);
+    }
+    return value;
+}
+
+// Put the attributes for each change of style along the row in the empty cells just before
+// it (makeRoomForAttributes has left room). style: the style at the start of the row
+function placeAttributes(cells, owner, styles, style) {
+    for (const run of findRuns(owner)) {
+        const attributes = attributesForChange(style, styles[run.owner]);
+        attributes.forEach((attribute, k) => { cells[run.start - attributes.length + k] = attribute; });
+        style = styles[run.owner];
+    }
 }
 
 const isSameStyle = (a, b) => a.colour == b.colour && a.separated == b.separated;
@@ -142,14 +164,17 @@ function makeRoomForAttributes(owner, styles) {
 function validateLayers(layers, options, withBuffers = true) {
     if (!Array.isArray(layers)) throw new Error('E141 layersToTeletextG1Rows: layers should be an array');
     if (layers.length > MAX_LAYERS) throw new Error(`E142 layersToTeletextG1Rows: at most ${MAX_LAYERS} layers`);
-    for (const l of layers) {
-        if (l.colour != 'transparent' && !(l.colour in COLOURS)) throw new Error(`E144 bad layer colour: ${l.colour}`);
-        if (withBuffers && l.buffer?.length != layers[0].buffer?.length) throw new Error('E145 layersToTeletextG1Rows: layers should be the same size');
-    }
+    for (const l of layers) validateLayer(l, withBuffers && layers[0].buffer?.length);
     const background = options.background ?? 'black';
     if (!(background in COLOURS)) throw new Error(`E148 bad background: ${background}`);
     const visible = layers.filter(l => l.colour != 'transparent').map(l => ({ ...l, separated: !!l.separated }));
     return { visible, background };
+}
+
+// size: the buffer length every layer should have, or false not to check the buffers
+function validateLayer(layer, size) {
+    if (layer.colour != 'transparent' && !(layer.colour in COLOURS)) throw new Error(`E144 bad layer colour: ${layer.colour}`);
+    if (size !== false && layer.buffer?.length !== size) throw new Error('E145 layersToTeletextG1Rows: layers should be the same size');
 }
 
 // 6-bit sextant value -> G1 mosaic byte (0x20-0x3f, 0x60-0x7f)
